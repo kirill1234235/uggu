@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Калькулятор</title>
+    <style>
+        * {
+            margin: 0; padding: 0; box-sizing: border-box;
+            font-family: 'Segoe UI', sans-serif;
+        }
+        body {
+            background: #1a1a1a; color: white;
+            display: flex; justify-content: center; align-items: center;
+            min-height: 100vh; padding: 20px;
+        }
+        .calculator {
+            background: #2d2d2d; border-radius: 20px;
+            padding: 25px; width: 100%; max-width: 400px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        .display {
+            margin-bottom: 20px;
+        }
+        .display input {
+            width: 100%; height: 80px; background: #1a1a1a;
+            border: none; border-radius: 10px; color: #fff;
+            font-size: 36px; text-align: right; padding: 0 20px;
+            outline: none; letter-spacing: 2px;
+        }
+        .buttons {
+            display: grid; grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+        }
+        button {
+            height: 70px; border: none; border-radius: 10px;
+            background: #3a3a3a; color: white; font-size: 24px;
+            cursor: pointer; transition: all 0.2s;
+        }
+        button:hover { background: #4a4a4a; transform: translateY(-2px); }
+        button:active { transform: translateY(1px); }
+        .equals { background: #ff9500; }
+        .equals:hover { background: #ffaa33; }
+        #secretPanel {
+            display: none; margin-top: 20px; text-align: center;
+        }
+        .secret-btn {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            width: 100%; font-size: 20px; padding: 15px;
+        }
+        /* Стили для экрана входа */
+        .auth-screen {
+            display: none; margin-top: 20px; padding: 20px;
+            background: #3a3a3a; border-radius: 10px;
+        }
+        .auth-screen input {
+            width: 100%; height: 50px; margin: 10px 0; padding: 0 15px;
+            border-radius: 8px; border: none; background: #2a2a2a;
+            color: white; font-size: 16px;
+        }
+        .auth-btn {
+            background: #667eea; width: 100%; margin: 10px 0;
+        }
+        .back-btn { background: #666; }
+        .chat-screen { display: none; }
+    </style>
+</head>
+<body>
+    <div class="calculator">
+        <!-- Дисплей калькулятора -->
+        <div class="display">
+            <input type="text" id="display" readonly value="0">
+        </div>
+
+        <!-- Кнопки калькулятора -->
+        <div class="buttons">
+            <button onclick="clearDisplay()">C</button>
+            <button onclick="appendToDisplay('7')">7</button>
+            <button onclick="appendToDisplay('8')">8</button>
+            <button onclick="appendToDisplay('9')">9</button>
+            <button onclick="appendToDisplay('+')">+</button>
+            <button onclick="appendToDisplay('4')">4</button>
+            <button onclick="appendToDisplay('5')">5</button>
+            <button onclick="appendToDisplay('6')">6</button>
+            <button onclick="appendToDisplay('-')">-</button>
+            <button onclick="appendToDisplay('1')">1</button>
+            <button onclick="appendToDisplay('2')">2</button>
+            <button onclick="appendToDisplay('3')">3</button>
+            <button onclick="appendToDisplay('*')">×</button>
+            <button onclick="appendToDisplay('0')">0</button>
+            <button onclick="appendToDisplay('.')">.</button>
+            <button onclick="calculate()" class="equals">=</button>
+            <button onclick="appendToDisplay('/')">÷</button>
+        </div>
+
+        <!-- Секретная панель (появляется после кода) -->
+        <div id="secretPanel">
+            <button onclick="showAuthScreen()" class="secret-btn">📱 Открыть мессенджер</button>
+        </div>
+
+        <!-- Экран входа/регистрации -->
+        <div id="authScreen" class="auth-screen">
+            <h3 id="authTitle">Вход в мессенджер</h3>
+            <div id="phoneSection">
+                <input type="tel" id="phone" placeholder="+7 (999) 123-45-67">
+                <input type="text" id="userName" placeholder="Ваше имя" style="display:none;">
+                <button onclick="processPhone()" class="auth-btn">Далее</button>
+            </div>
+            <div id="codeSection" style="display:none;">
+                <input type="text" id="smsCode" placeholder="Код из SMS" maxlength="6">
+                <button onclick="verifyCode()" class="auth-btn">Подтвердить</button>
+                <button onclick="backToPhone()" class="auth-btn back-btn">Назад</button>
+            </div>
+            <div id="passwordSection" style="display:none;">
+                <input type="password" id="password" placeholder="Придумайте пароль">
+                <button onclick="completeReg()" class="auth-btn">Зарегистрироваться</button>
+            </div>
+            <button onclick="backToCalculator()" class="auth-btn back-btn">← Назад в калькулятор</button>
+        </div>
+
+        <!-- Упрощенный экран чата (демо) -->
+        <div id="chatScreen" class="auth-screen chat-screen">
+            <h3>📱 Мессенджер (Демо)</h3>
+            <div style="text-align:left; margin:15px 0;">
+                <p><strong>Система:</strong> Чат работает в демо-режиме.</p>
+                <p><strong>Функция поиска:</strong> Введите номер телефона для "поиска" контакта.</p>
+            </div>
+            <input type="tel" id="searchPhone" placeholder="Введите номер для поиска">
+            <button onclick="demoSearch()" class="auth-btn">Найти контакт</button>
+            <div id="demoChat" style="margin-top:15px; padding:10px; background:#2a2a2a; border-radius:8px; display:none;">
+                <p><strong>Чат с +7 (XXX) XXX-XX-XX</strong></p>
+                <div style="height:150px; overflow-y:auto; margin:10px 0; padding:10px; background:#1a1a1a;"></div>
+                <input type="text" id="demoMessage" placeholder="Введите сообщение...">
+                <button onclick="demoSend()" class="auth-btn" style="margin-top:10px;">Отправить</button>
+            </div>
+            <button onclick="backToCalculator()" class="auth-btn back-btn">Выйти в калькулятор</button>
+        </div>
+    </div>
+
+    <script>
+        // ==================== КОНФИГУРАЦИЯ ====================
+        const SECRET_CODE = '1379'; // Секретный код для доступа
+        let currentInput = '';
+        let secretSequence = '';
+        let display = document.getElementById('display');
+        
+        // ==================== ЛОГИКА КАЛЬКУЛЯТОРА ====================
+        function appendToDisplay(value) {
+            if (currentInput === '0' && value !== '.') currentInput = '';
+            currentInput += value;
+            display.value = currentInput;
+            checkSecretCode(value);
+        }
+        
+        function checkSecretCode(value) {
+            if ('0123456789'.includes(value)) {
+                secretSequence += value;
+                if (secretSequence.length > SECRET_CODE.length) {
+                    secretSequence = secretSequence.slice(-SECRET_CODE.length);
+                }
+                if (secretSequence === SECRET_CODE) {
+                    document.getElementById('secretPanel').style.display = 'block';
+                    setTimeout(() => secretSequence = '', 1000);
+                }
+            } else {
+                secretSequence = '';
+            }
+        }
+        
+        function clearDisplay() {
+            currentInput = '0';
+            display.value = currentInput;
+            secretSequence = '';
+        }
+        
+        function calculate() {
+            try {
+                let expr = currentInput.replace(/×/g, '*').replace(/÷/g, '/');
+                let result = eval(expr);
+                if (!isFinite(result)) throw new Error('Деление на ноль');
+                currentInput = result.toString();
+                display.value = currentInput;
+                secretSequence = '';
+            } catch {
+                display.value = 'Ошибка';
+                currentInput = '0';
+                secretSequence = '';
+            }
+        }
+        
+        // ==================== ИНТЕРФЕЙС МЕССЕНДЖЕРА (ДЕМО) ====================
+        function showAuthScreen() {
+            document.getElementById('secretPanel').style.display = 'none';
+            document.getElementById('authScreen').style.display = 'block';
+        }
+        
+        function backToCalculator() {
+            document.getElementById('authScreen').style.display = 'none';
+            document.getElementById('chatScreen').style.display = 'none';
+            document.getElementById('secretPanel').style.display = 'block';
+            clearDisplay();
+        }
+        
+        function processPhone() {
+            let phone = document.getElementById('phone').value;
+            if (!phone) return alert('Введите номер телефона');
+            // Демо-логика: всегда считаем пользователя новым
+            document.getElementById('phoneSection').style.display = 'none';
+            document.getElementById('userName').style.display = 'block';
+            document.getElementById('codeSection').style.display = 'block';
+            document.getElementById('authTitle').textContent = 'Подтверждение телефона';
+        }
+        
+        function verifyCode() {
+            let code = document.getElementById('smsCode').value;
+            if (!code) return alert('Введите код');
+            // В демо-режиме код всегда верный
+            document.getElementById('codeSection').style.display = 'none';
+            document.getElementById('passwordSection').style.display = 'block';
+            document.getElementById('authTitle').textContent = 'Завершение регистрации';
+        }
+        
+        function completeReg() {
+            let password = document.getElementById('password').value;
+            if (!password) return alert('Придумайте пароль');
+            // Переходим в "чат"
+            document.getElementById('authScreen').style.display = 'none';
+            document.getElementById('chatScreen').style.display = 'block';
+            alert('Регистрация завершена! Теперь вы в демо-чате.');
+        }
+        
+        function backToPhone() {
+            document.getElementById('codeSection').style.display = 'none';
+            document.getElementById('passwordSection').style.display = 'none';
+            document.getElementById('phoneSection').style.display = 'block';
+            document.getElementById('userName').style.display = 'none';
+            document.getElementById('authTitle').textContent = 'Вход в мессенджер';
+        }
+        
+        function demoSearch() {
+            let phone = document.getElementById('searchPhone').value;
+            if (!phone) return alert('Введите номер');
+            document.getElementById('demoChat').style.display = 'block';
+            document.getElementById('demoChat').querySelector('strong').textContent = 
+                `Чат с ${phone}`;
+        }
+        
+        function demoSend() {
+            let msg = document.getElementById('demoMessage').value;
+            if (!msg) return;
+            alert(`Демо-сообщение отправлено: "${msg}"`);
+            document.getElementById('demoMessage').value = '';
+        }
+        
+        // ==================== ОБРАБОТКА КЛАВИАТУРЫ ====================
+        document.addEventListener('keydown', (e) => {
+            if ('0123456789+-*/.'.includes(e.key)) {
+                e.preventDefault();
+                appendToDisplay(e.key === '*' ? '×' : e.key === '/' ? '÷' : e.key);
+            } else if (e.key === 'Enter' || e.key === '=') {
+                e.preventDefault();
+                calculate();
+            } else if (e.key === 'Escape' || e.key === 'Delete') {
+                e.preventDefault();
+                clearDisplay();
+            }
+        });
+        
+        // Инициализация
+        display.value = currentInput;
+    </script>
+</body>
+</html> <!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Калькулятор</title>
+    <style>
+        * {
+            margin: 0; padding: 0; box-sizing: border-box;
+            font-family: 'Segoe UI', sans-serif;
+        }
+        body {
+            background: #1a1a1a; color: white;
+            display: flex; justify-content: center; align-items: center;
+            min-height: 100vh; padding: 20px;
+        }
+        .calculator {
+            background: #2d2d2d; border-radius: 20px;
+            padding: 25px; width: 100%; max-width: 400px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        .display {
+            margin-bottom: 20px;
+        }
+        .display input {
+            width: 100%; height: 80px; background: #1a1a1a;
+            border: none; border-radius: 10px; color: #fff;
+            font-size: 36px; text-align: right; padding: 0 20px;
+            outline: none; letter-spacing: 2px;
+        }
+        .buttons {
+            display: grid; grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+        }
+        button {
+            height: 70px; border: none; border-radius: 10px;
+            background: #3a3a3a; color: white; font-size: 24px;
+            cursor: pointer; transition: all 0.2s;
+        }
+        button:hover { background: #4a4a4a; transform: translateY(-2px); }
+        button:active { transform: translateY(1px); }
+        .equals { background: #ff9500; }
+        .equals:hover { background: #ffaa33; }
+        #secretPanel {
+            display: none; margin-top: 20px; text-align: center;
+        }
+        .secret-btn {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            width: 100%; font-size: 20px; padding: 15px;
+        }
+        /* Стили для экрана входа */
+        .auth-screen {
+            display: none; margin-top: 20px; padding: 20px;
+            background: #3a3a3a; border-radius: 10px;
+        }
+        .auth-screen input {
+            width: 100%; height: 50px; margin: 10px 0; padding: 0 15px;
+            border-radius: 8px; border: none; background: #2a2a2a;
+            color: white; font-size: 16px;
+        }
+        .auth-btn {
+            background: #667eea; width: 100%; margin: 10px 0;
+        }
+        .back-btn { background: #666; }
+        .chat-screen { display: none; }
+    </style>
+</head>
+<body>
+    <div class="calculator">
+        <!-- Дисплей калькулятора -->
+        <div class="display">
+            <input type="text" id="display" readonly value="0">
+        </div>
+
+        <!-- Кнопки калькулятора -->
+        <div class="buttons">
+            <button onclick="clearDisplay()">C</button>
+            <button onclick="appendToDisplay('7')">7</button>
+            <button onclick="appendToDisplay('8')">8</button>
+            <button onclick="appendToDisplay('9')">9</button>
+            <button onclick="appendToDisplay('+')">+</button>
+            <button onclick="appendToDisplay('4')">4</button>
+            <button onclick="appendToDisplay('5')">5</button>
+            <button onclick="appendToDisplay('6')">6</button>
+            <button onclick="appendToDisplay('-')">-</button>
+            <button onclick="appendToDisplay('1')">1</button>
+            <button onclick="appendToDisplay('2')">2</button>
+            <button onclick="appendToDisplay('3')">3</button>
+            <button onclick="appendToDisplay('*')">×</button>
+            <button onclick="appendToDisplay('0')">0</button>
+            <button onclick="appendToDisplay('.')">.</button>
+            <button onclick="calculate()" class="equals">=</button>
+            <button onclick="appendToDisplay('/')">÷</button>
+        </div>
+
+        <!-- Секретная панель (появляется после кода) -->
+        <div id="secretPanel">
+            <button onclick="showAuthScreen()" class="secret-btn">📱 Открыть мессенджер</button>
+        </div>
+
+        <!-- Экран входа/регистрации -->
+        <div id="authScreen" class="auth-screen">
+            <h3 id="authTitle">Вход в мессенджер</h3>
+            <div id="phoneSection">
+                <input type="tel" id="phone" placeholder="+7 (999) 123-45-67">
+                <input type="text" id="userName" placeholder="Ваше имя" style="display:none;">
+                <button onclick="processPhone()" class="auth-btn">Далее</button>
+            </div>
+            <div id="codeSection" style="display:none;">
+                <input type="text" id="smsCode" placeholder="Код из SMS" maxlength="6">
+                <button onclick="verifyCode()" class="auth-btn">Подтвердить</button>
+                <button onclick="backToPhone()" class="auth-btn back-btn">Назад</button>
+            </div>
+            <div id="passwordSection" style="display:none;">
+                <input type="password" id="password" placeholder="Придумайте пароль">
+                <button onclick="completeReg()" class="auth-btn">Зарегистрироваться</button>
+            </div>
+            <button onclick="backToCalculator()" class="auth-btn back-btn">← Назад в калькулятор</button>
+        </div>
+
+        <!-- Упрощенный экран чата (демо) -->
+        <div id="chatScreen" class="auth-screen chat-screen">
+            <h3>📱 Мессенджер (Демо)</h3>
+            <div style="text-align:left; margin:15px 0;">
+                <p><strong>Система:</strong> Чат работает в демо-режиме.</p>
+                <p><strong>Функция поиска:</strong> Введите номер телефона для "поиска" контакта.</p>
+            </div>
+            <input type="tel" id="searchPhone" placeholder="Введите номер для поиска">
+            <button onclick="demoSearch()" class="auth-btn">Найти контакт</button>
+            <div id="demoChat" style="margin-top:15px; padding:10px; background:#2a2a2a; border-radius:8px; display:none;">
+                <p><strong>Чат с +7 (XXX) XXX-XX-XX</strong></p>
+                <div style="height:150px; overflow-y:auto; margin:10px 0; padding:10px; background:#1a1a1a;"></div>
+                <input type="text" id="demoMessage" placeholder="Введите сообщение...">
+                <button onclick="demoSend()" class="auth-btn" style="margin-top:10px;">Отправить</button>
+            </div>
+            <button onclick="backToCalculator()" class="auth-btn back-btn">Выйти в калькулятор</button>
+        </div>
+    </div>
+
+    <script>
+        // ==================== КОНФИГУРАЦИЯ ====================
+        const SECRET_CODE = '1379'; // Секретный код для доступа
+        let currentInput = '';
+        let secretSequence = '';
+        let display = document.getElementById('display');
+        
+        // ==================== ЛОГИКА КАЛЬКУЛЯТОРА ====================
+        function appendToDisplay(value) {
+            if (currentInput === '0' && value !== '.') currentInput = '';
+            currentInput += value;
+            display.value = currentInput;
+            checkSecretCode(value);
+        }
+        
+        function checkSecretCode(value) {
+            if ('0123456789'.includes(value)) {
+                secretSequence += value;
+                if (secretSequence.length > SECRET_CODE.length) {
+                    secretSequence = secretSequence.slice(-SECRET_CODE.length);
+                }
+                if (secretSequence === SECRET_CODE) {
+                    document.getElementById('secretPanel').style.display = 'block';
+                    setTimeout(() => secretSequence = '', 1000);
+                }
+            } else {
+                secretSequence = '';
+            }
+        }
+        
+        function clearDisplay() {
+            currentInput = '0';
+            display.value = currentInput;
+            secretSequence = '';
+        }
+        
+        function calculate() {
+            try {
+                let expr = currentInput.replace(/×/g, '*').replace(/÷/g, '/');
+                let result = eval(expr);
+                if (!isFinite(result)) throw new Error('Деление на ноль');
+                currentInput = result.toString();
+                display.value = currentInput;
+                secretSequence = '';
+            } catch {
+                display.value = 'Ошибка';
+                currentInput = '0';
+                secretSequence = '';
+            }
+        }
+        
+        // ==================== ИНТЕРФЕЙС МЕССЕНДЖЕРА (ДЕМО) ====================
+        function showAuthScreen() {
+            document.getElementById('secretPanel').style.display = 'none';
+            document.getElementById('authScreen').style.display = 'block';
+        }
+        
+        function backToCalculator() {
+            document.getElementById('authScreen').style.display = 'none';
+            document.getElementById('chatScreen').style.display = 'none';
+            document.getElementById('secretPanel').style.display = 'block';
+            clearDisplay();
+        }
+        
+        function processPhone() {
+            let phone = document.getElementById('phone').value;
+            if (!phone) return alert('Введите номер телефона');
+            // Демо-логика: всегда считаем пользователя новым
+            document.getElementById('phoneSection').style.display = 'none';
+            document.getElementById('userName').style.display = 'block';
+            document.getElementById('codeSection').style.display = 'block';
+            document.getElementById('authTitle').textContent = 'Подтверждение телефона';
+        }
+        
+        function verifyCode() {
+            let code = document.getElementById('smsCode').value;
+            if (!code) return alert('Введите код');
+            // В демо-режиме код всегда верный
+            document.getElementById('codeSection').style.display = 'none';
+            document.getElementById('passwordSection').style.display = 'block';
+            document.getElementById('authTitle').textContent = 'Завершение регистрации';
+        }
+        
+        function completeReg() {
+            let password = document.getElementById('password').value;
+            if (!password) return alert('Придумайте пароль');
+            // Переходим в "чат"
+            document.getElementById('authScreen').style.display = 'none';
+            document.getElementById('chatScreen').style.display = 'block';
+            alert('Регистрация завершена! Теперь вы в демо-чате.');
+        }
+        
+        function backToPhone() {
+            document.getElementById('codeSection').style.display = 'none';
+            document.getElementById('passwordSection').style.display = 'none';
+            document.getElementById('phoneSection').style.display = 'block';
+            document.getElementById('userName').style.display = 'none';
+            document.getElementById('authTitle').textContent = 'Вход в мессенджер';
+        }
+        
+        function demoSearch() {
+            let phone = document.getElementById('searchPhone').value;
+            if (!phone) return alert('Введите номер');
+            document.getElementById('demoChat').style.display = 'block';
+            document.getElementById('demoChat').querySelector('strong').textContent = 
+                `Чат с ${phone}`;
+        }
+        
+        function demoSend() {
+            let msg = document.getElementById('demoMessage').value;
+            if (!msg) return;
+            alert(`Демо-сообщение отправлено: "${msg}"`);
+            document.getElementById('demoMessage').value = '';
+        }
+        
+        // ==================== ОБРАБОТКА КЛАВИАТУРЫ ====================
+        document.addEventListener('keydown', (e) => {
+            if ('0123456789+-*/.'.includes(e.key)) {
+                e.preventDefault();
+                appendToDisplay(e.key === '*' ? '×' : e.key === '/' ? '÷' : e.key);
+            } else if (e.key === 'Enter' || e.key === '=') {
+                e.preventDefault();
+                calculate();
+            } else if (e.key === 'Escape' || e.key === 'Delete') {
+                e.preventDefault();
+                clearDisplay();
+            }
+        });
+        
+        // Инициализация
+        display.value = currentInput;
+    </script>
+</body>
+</html>
